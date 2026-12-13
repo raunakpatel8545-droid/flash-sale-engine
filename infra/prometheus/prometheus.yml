@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: "api-gateway"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["api-gateway:8080"]
+
+  - job_name: "inventory-service"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["inventory-service:8081"]
+
+  - job_name: "order-saga-service"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["order-saga-service:8082"]

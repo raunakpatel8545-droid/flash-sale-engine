@@ -1,0 +1,97 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:3000"
+              - "http://127.0.0.1:3000"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            exposedHeaders:
+              - "X-Idempotency-Replay"
+              - "X-RateLimit-Remaining"
+              - "X-Correlation-Id"
+              - "Retry-After"
+      routes:
+        - id: inventory-checkout-route
+          uri: ${INVENTORY_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/checkout/**,/api/v1/admin/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: inventoryCircuitBreaker
+                fallbackUri: forward:/fallback/inventory
+        - id: order-saga-route
+          uri: ${ORDER_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/orders/**,/api/v1/audit/**,/api/v1/baseline/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: orderSagaCircuitBreaker
+                fallbackUri: forward:/fallback/orders
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      inventoryCircuitBreaker:
+        slidingWindowSize: 20
+        failureRateThreshold: 60
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 5
+      orderSagaCircuitBreaker:
+        slidingWindowSize: 20
+        failureRateThreshold: 60
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 5
+  timelimiter:
+    instances:
+      inventoryCircuitBreaker:
+        timeoutDuration: 3s
+      orderSagaCircuitBreaker:
+        timeoutDuration: 5s
+
+flashsale:
+  security:
+    jwt-enabled: ${JWT_ENABLED:false}
+    jwt-secret: ${JWT_SECRET:flashsale-super-secret-256bit-signing-key-2026}
+  ratelimit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    user:
+      capacity: ${USER_RATE_CAPACITY:5}
+      refill-per-sec: ${USER_RATE_REFILL:2}
+    ip:
+      capacity: ${IP_RATE_CAPACITY:200}
+      refill-per-sec: ${IP_RATE_REFILL:100}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,gateway,circuitbreakers
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_PROBABILITY:1.0}
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5,0.95,0.99

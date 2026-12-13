@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: FlashSaleDashboards
+    orgId: 1
+    folder: Flash Sale Engine
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

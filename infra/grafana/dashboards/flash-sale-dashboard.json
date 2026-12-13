@@ -1,0 +1,106 @@
+{
+  "title": "Flash-Sale High-Concurrency Engine",
+  "uid": "flash-sale-engine",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Reservation Throughput (Success vs Conflict/sec)",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(flashsale_reservations_success_total[30s]))",
+          "legendFormat": "Reserved (202 Accepted)"
+        },
+        {
+          "expr": "sum by (reason) (rate(flashsale_reservations_conflict_total[30s]))",
+          "legendFormat": "Rejected ({{reason}})"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Redis Lua Reservation Latency (p95 & p99 ms)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "ms" } },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(flashsale_reservations_latency_seconds_bucket[1m])) by (le)) * 1000",
+          "legendFormat": "p95 Latency (ms)"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(flashsale_reservations_latency_seconds_bucket[1m])) by (le)) * 1000",
+          "legendFormat": "p99 Latency (ms)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Edge Rate-Limited Bots (429)",
+      "gridPos": { "x": 0, "y": 8, "w": 6, "h": 5 },
+      "targets": [
+        {
+          "expr": "sum(flashsale_gateway_ratelimit_rejected_total)",
+          "legendFormat": "429 Throttled"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Idempotency Cache Replays",
+      "gridPos": { "x": 6, "y": 8, "w": 6, "h": 5 },
+      "targets": [
+        {
+          "expr": "sum(flashsale_gateway_idempotency_replays_total)",
+          "legendFormat": "Replays"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Saga Rollbacks & DLQ Messages",
+      "gridPos": { "x": 12, "y": 8, "w": 6, "h": 5 },
+      "targets": [
+        {
+          "expr": "sum(flashsale_saga_rollbacks_total)",
+          "legendFormat": "Saga Rollbacks"
+        },
+        {
+          "expr": "sum(flashsale_dlq_messages_total)",
+          "legendFormat": "DLQ Messages"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "DB-to-Redis Reconciliation Drift",
+      "gridPos": { "x": 18, "y": 8, "w": 6, "h": 5 },
+      "targets": [
+        {
+          "expr": "flashsale_reconciliation_drift",
+          "legendFormat": "Stock Drift"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "JVM Heap Memory Used (MB)",
+      "gridPos": { "x": 0, "y": 13, "w": 24, "h": 7 },
+      "targets": [
+        {
+          "expr": "sum by (application) (jvm_memory_used_bytes{area=\"heap\"}) / 1024 / 1024",
+          "legendFormat": "{{application}} Heap (MB)"
+        }
+      ]
+    }
+  ]
+}
