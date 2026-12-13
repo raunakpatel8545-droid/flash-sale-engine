@@ -163,18 +163,37 @@ export async function fetchDistributedState(): Promise<{
   };
 }
 
+export async function issueJwtViaGateway(userId: string) {
+  const res = await fetch(`${GATEWAY_URL}/api/v1/auth/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId }),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`Gateway auth token request failed (${res.status})`);
+  }
+  return res.json();
+}
+
 export async function reserveViaGateway(params: {
   userId: string;
   userName: string;
   idempotencyKey: string;
+  accessToken?: string;
 }) {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-User-Id": params.userId,
+    "X-Idempotency-Key": params.idempotencyKey,
+  };
+  if (params.accessToken) {
+    headers["Authorization"] = `Bearer ${params.accessToken}`;
+  }
+
   const res = await fetch(`${GATEWAY_URL}/api/v1/checkout/reserve`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-User-Id": params.userId,
-      "X-Idempotency-Key": params.idempotencyKey,
-    },
+    headers,
     body: JSON.stringify({
       productId: DEFAULT_PRODUCT_ID,
       userId: params.userId,

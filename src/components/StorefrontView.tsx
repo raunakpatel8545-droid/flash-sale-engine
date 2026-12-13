@@ -17,11 +17,14 @@ import {
   Lock
 } from "lucide-react";
 import { Product, Transaction, EngineMetrics } from "@/lib/engine";
+import type { AuthSession } from "@/components/LoginModal";
 
 interface StorefrontViewProps {
   product: Product;
   metrics: EngineMetrics;
   recentTransactions: Transaction[];
+  session: AuthSession | null;
+  onOpenLogin: () => void;
   onPurchaseSuccess: () => void;
 }
 
@@ -34,6 +37,8 @@ export function StorefrontView({
   product,
   metrics,
   recentTransactions,
+  session,
+  onOpenLogin,
   onPurchaseSuccess,
 }: StorefrontViewProps) {
   const [userName, setUserName] = useState("Aarav Sharma");
@@ -89,17 +94,22 @@ export function StorefrontView({
     setSagaStatusNote(null);
 
     const idempotencyKey = `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-    const activeName = userName || "Anonymous Shopper";
+    const activeName = session?.userId || userName || "Anonymous Shopper";
     setLastIdempotencyKey(idempotencyKey);
     setLastUserName(activeName);
 
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        "X-Idempotency-Key": idempotencyKey,
+      };
+      if (session?.accessToken) {
+        headers["Authorization"] = `Bearer ${session.accessToken}`;
+      }
+
       const res = await fetch("/api/sale/purchase", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Idempotency-Key": idempotencyKey,
-        },
+        headers,
         body: JSON.stringify({
           userId: activeName,
           userName: activeName,
@@ -453,44 +463,62 @@ export function StorefrontView({
                   marginBottom: 6
                 }}>
                   <label style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 600 }}>
-                    Buyer Name (for instantaneous order generation)
+                    {session ? "Authenticated JWT Buyer" : "Buyer Name (or Sign In with JWT)"}
                   </label>
-                  <button
-                    type="button"
-                    onClick={handleRandomizeName}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      color: "var(--accent-cyan)",
-                      fontSize: "0.75rem",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 4
-                    }}
-                  >
-                    🎲 Random Name
-                  </button>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <button
+                      type="button"
+                      onClick={onOpenLogin}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        color: "#a5b4fc",
+                        fontSize: "0.75rem",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {session ? "Switch JWT User" : "🔐 Sign In (JWT)"}
+                    </button>
+                    {!session && (
+                      <button
+                        type="button"
+                        onClick={handleRandomizeName}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          color: "var(--accent-cyan)",
+                          fontSize: "0.75rem",
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 4
+                        }}
+                      >
+                        🎲 Random Name
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div style={{ position: "relative" }}>
                   <input
                     type="text"
-                    value={userName}
+                    value={session ? session.userId : userName}
                     onChange={(e) => setUserName(e.target.value)}
                     placeholder="Enter your name"
-                    disabled={isSoldOut || isSubmitting}
+                    disabled={Boolean(session) || isSoldOut || isSubmitting}
                     style={{
                       width: "100%",
                       padding: "12px 14px 12px 40px",
                       borderRadius: 12,
-                      background: "rgba(0, 0, 0, 0.3)",
-                      border: "1px solid var(--border-subtle)",
+                      background: session ? "rgba(6, 182, 212, 0.08)" : "rgba(0, 0, 0, 0.3)",
+                      border: session ? "1px solid rgba(56, 189, 248, 0.4)" : "1px solid var(--border-subtle)",
                       color: "#ffffff",
                       fontSize: "0.95rem",
                       outline: "none"
                     }}
                   />
-                  <User size={18} color="var(--text-dim)" style={{
+                  <User size={18} color={session ? "#38bdf8" : "var(--text-dim)"} style={{
                     position: "absolute",
                     left: 14,
                     top: "50%",

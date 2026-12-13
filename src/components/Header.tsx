@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { Zap, ShieldCheck, Cpu, RefreshCw } from "lucide-react";
+import { Zap, ShieldCheck, Cpu, RefreshCw, Lock, User } from "lucide-react";
 import { EngineMetrics, Product, IntegrityAudit } from "@/lib/engine";
+import type { AuthSession } from "@/components/LoginModal";
 
 interface HeaderProps {
   activeTab: "storefront" | "simulator" | "audit";
@@ -11,6 +12,8 @@ interface HeaderProps {
   metrics: EngineMetrics | null;
   audit: IntegrityAudit | null;
   backendMode: "DISTRIBUTED_SPRING_BOOT" | "LOCAL_SIMULATION";
+  session: AuthSession | null;
+  onOpenLogin: () => void;
   onReset: () => void;
   isResetting: boolean;
 }
@@ -22,6 +25,8 @@ export function Header({
   metrics,
   audit,
   backendMode,
+  session,
+  onOpenLogin,
   onReset,
   isResetting,
 }: HeaderProps) {
@@ -216,6 +221,24 @@ export function Header({
             <ShieldCheck size={14} />
             <span>Oversell: {metrics?.oversoldCount ?? 0}</span>
           </div>
+
+          <button
+            onClick={onOpenLogin}
+            title={session ? "Manage JWT Buyer Session" : "Sign In with HS256 JWT"}
+            className="btn-cyber-outline"
+            style={{
+              padding: "8px 13px",
+              fontSize: "0.78rem",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              borderColor: session ? "rgba(56, 189, 248, 0.45)" : undefined,
+              color: session ? "#38bdf8" : undefined,
+            }}
+          >
+            {session ? <Lock size={13} /> : <User size={13} />}
+            <span>{session ? session.userId : "Sign In (JWT)"}</span>
+          </button>
 
           <button
             onClick={onReset}

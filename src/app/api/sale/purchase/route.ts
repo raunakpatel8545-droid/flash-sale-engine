@@ -13,6 +13,13 @@ export async function POST(req: NextRequest) {
       req.headers.get("x-idempotency-key") ||
       body.idempotencyKey ||
       `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    const authHeader = req.headers.get("authorization");
+    const accessToken =
+      authHeader && authHeader.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : typeof body.accessToken === "string"
+        ? body.accessToken
+        : undefined;
     const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
 
     if (await isGatewayAvailable()) {
@@ -20,6 +27,7 @@ export async function POST(req: NextRequest) {
         userId,
         userName,
         idempotencyKey,
+        accessToken,
       });
 
       const statusText =

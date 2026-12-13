@@ -6,6 +6,7 @@ import { ArchitectureStrip } from "@/components/ArchitectureStrip";
 import { StorefrontView } from "@/components/StorefrontView";
 import { StressTestView } from "@/components/StressTestView";
 import { AuditLedgerView } from "@/components/AuditLedgerView";
+import { LoginModal, AuthSession } from "@/components/LoginModal";
 import { Product, EngineMetrics, IntegrityAudit, Transaction } from "@/lib/engine";
 import { Shield, Zap, Database, Server } from "lucide-react";
 
@@ -16,6 +17,8 @@ export default function Home() {
   const [audit, setAudit] = useState<IntegrityAudit | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [backendMode, setBackendMode] = useState<"DISTRIBUTED_SPRING_BOOT" | "LOCAL_SIMULATION">("LOCAL_SIMULATION");
+  const [authSession, setAuthSession] = useState<AuthSession | null>(null);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isResetting, setIsResetting] = useState(false);
 
@@ -88,8 +91,18 @@ export default function Home() {
         metrics={metrics}
         audit={audit}
         backendMode={backendMode}
+        session={authSession}
+        onOpenLogin={() => setIsLoginOpen(true)}
         onReset={() => handleReset(100)}
         isResetting={isResetting}
+      />
+
+      <LoginModal
+        isOpen={isLoginOpen}
+        onClose={() => setIsLoginOpen(false)}
+        session={authSession}
+        onLoginSuccess={(s) => setAuthSession(s)}
+        onLogout={() => setAuthSession(null)}
       />
 
       {product && (
@@ -130,6 +143,8 @@ export default function Home() {
                 product={product}
                 metrics={metrics}
                 recentTransactions={transactions}
+                session={authSession}
+                onOpenLogin={() => setIsLoginOpen(true)}
                 onPurchaseSuccess={fetchState}
               />
             )}
